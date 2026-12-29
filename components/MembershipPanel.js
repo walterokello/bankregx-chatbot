@@ -1,3 +1,4 @@
+import { track, authFailure } from '../lib/activity';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword,
@@ -58,6 +59,22 @@ export default function MembershipPanel({ membership, expanded = false }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  const started = useRef(false);
+  const limitShown = useRef(false);
+  const exhausted = usage?.remaining === 0;
+  useEffect(() => {
+    if (!usage) return;
+    if (exhausted && !limitShown.current) track('allowance_reached');
+    limitShown.current = exhausted;
+  }, [usage, exhausted]);
+
+  function startSignup() {
+    if (mode === 'signup' && !started.current) {
+      started.current = true;
+      track('signup_started');
+    }
+  }
+
   async function act(action) {
     setBusy(true); setMessage('');
     try { await action(); }
@@ -67,19 +84,34 @@ export default function MembershipPanel({ membership, expanded = false }) {
   async function submit(event) {
     event.preventDefault();
     await act(async () => {
-      const auth = memberAuth();
-      if (mode === 'signup') {
-        const account = await createUserWithEmailAndPassword(auth, email.trim(), password);
-        await sendEmailVerification(account.user);
-        setMessage('Account created. Check your email, verify your address, then select “I have verified my email”.');
-      } else {
-        await signInWithEmailAndPassword(auth, email.trim(), password);
+      const signup = mode === 'signup';
+      if (signup) {
+        startSignup();
+        track('signup_submitted');
+      }
+      let account;
+      try {
+        const authenticate = signup ? createUserWithEmailAndPassword : signInWithEmailAndPassword;
+        account = await authenticate(memberAuth(), email.trim(), password);
+      } catch (failure) {
+        authFailure(signup ? 'signup_failed' : 'login_failed', failure);
+        throw failure;
+      }
+      track(signup ? 'sign_up' : 'login', { method: 'email' });
+      started.current = false;
+      if (signup) {
+        try {
+          await sendEmailVerification(account.user);
+          setMessage('Account created. Check your email, verify your address, then select “I have verified my email”.');
+        } catch (failure) {
+          authFailure('verification_email_failed', failure);
+          setMessage('Account created. We could not send the email. Select “Resend verification email” to try again.');
+        }
       }
       setPassword('');
       await refresh();
     });
   }
-  const exhausted = usage?.remaining === 0;
   return <aside id="membership" className="membership" aria-label="Membership and monthly allowance">
     <div className="summary">
       <div>
@@ -98,15 +130,26 @@ export default function MembershipPanel({ membership, expanded = false }) {
       {usage?.plan !== 'member' && <>
         <p>Verify your email to unlock five assessments per month.</p>
         <button disabled={busy} onClick={() => act(async () => {
-          await user.reload(); await user.getIdToken(true); await refresh();
+          const previouslyVerified = user.emailVerified;
+          await user.reload();
+          if (!previouslyVerified && user.emailVerified) track('email_verified'); await user.getIdToken(true); await refresh();
           setMessage(user.emailVerified ? 'Email verified.' : 'Your email is not verified yet. Check your inbox.');
         })}>I have verified my email</button>
         <button disabled={busy} onClick={() => act(async () => { await sendEmailVerification(user); setMessage('Verification email sent. Check your inbox.'); })}>Resend verification email</button>
       </>}
-    </div> : <details open={expanded || exhausted || undefined}>
-      <summary>Join free or sign in</summary>
-      <p>One free assessment as a visitor. Join for five a month. No payment required.</p>
-      <form onSubmit={submit}>
+    </div> : <details onToggle={event => {
+      if (event.currentTarget.open && mode === 'signup') track('signup_form_opened');
+    }} open={expanded || exhausted || undefined}>
+      <summary>{mode === 'signup' ? 'Join for free' : 'Sign in'}</summary>
+      <p>BankRegX is free. Visitors get one assessment per month. Members get five.</p>
+      <form onSubmit={submit} onInput={startSignup} onInvalid={event => {
+        // Browsers dispatch one invalid event per field. Count only the first.
+        if (mode !== 'signup' || event.target !== event.currentTarget.querySelector('input:invalid')) return;
+        startSignup();
+        track('signup_validation_failed', {
+          failure_reason: event.target.type === 'email' ? 'email' : 'password',
+        });
+      }}>
         <label htmlFor="member-email">Email address</label>
         <input id="member-email" type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} />
         <label htmlFor="member-password">Password</label>
@@ -114,7 +157,9 @@ export default function MembershipPanel({ membership, expanded = false }) {
         {mode === 'signup' && <small>Use at least 12 characters. Verify your email to activate membership.</small>}
         <button type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'signup' ? 'Create free account' : 'Sign in'}</button>
       </form>
-      <button disabled={busy} onClick={() => { setMode(mode === 'signup' ? 'signin' : 'signup'); setMessage(''); }}>{mode === 'signup' ? 'Already a member? Sign in' : 'Create a free account'}</button>
+      <button disabled={busy} onClick={() => { if (mode === 'signin') track('signup_form_opened');
+        started.current = false;
+        setMode(mode === 'signup' ? 'signin' : 'signup'); setMessage(''); }}>{mode === 'signup' ? 'Already a member? Sign in' : 'Create a free account'}</button>
       <button disabled={busy || !email.trim()} onClick={() => act(async () => { await sendPasswordResetEmail(memberAuth(), email.trim()); setMessage('If an account exists for that email, you will receive a password reset link.'); })}>Reset password</button>
       <p><Link href="/security-governance">Security &amp; Governance</Link></p>
     </details>}
