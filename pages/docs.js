@@ -550,7 +550,7 @@ export default function Docs() {
 
                   <UseCard
                     number="03"
-                    title="Analyse regulatory impact"
+                    title="Explore Regulatory Intelligence"
                     example="What could this FCA publication mean for our controls?"
                     text="Translate a regulatory development into proportionate risk and control questions."
                   />

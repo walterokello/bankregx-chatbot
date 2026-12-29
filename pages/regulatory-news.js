@@ -1,3 +1,5 @@
+import { assessmentActivity, track } from "../lib/activity";
+import { memberHeaders } from "../lib/firebaseClientAuth";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
@@ -75,6 +77,7 @@ export default function RegulatoryIntelligence() {
   const [analysisError, setAnalysisError] = useState("");
 
   useEffect(() => {
+    track("regulatory_intelligence_opened");
     setUserId(createUserId());
     loadFeeds();
   }, []);
@@ -200,6 +203,8 @@ export default function RegulatoryIntelligence() {
       return;
     }
 
+    track("development_viewed");
+    assessmentActivity("regulatory");
     setSelectedItem(item);
     setAnalysis(null);
     setAnalysisError("");
@@ -227,6 +232,7 @@ Source: ${item?.link || "Not available"}`;
 
         headers: {
           "Content-Type": "application/json",
+          ...await memberHeaders(),
         },
 
         body: JSON.stringify({
@@ -248,6 +254,7 @@ Source: ${item?.link || "Not available"}`;
         );
       }
 
+      if (data?.code === "MONTHLY_LIMIT_REACHED" || (response.ok && data?.usage?.remaining === 0)) track("allowance_reached");
       if (!response.ok) {
         throw new Error(
           data?.message ||
@@ -256,6 +263,7 @@ Source: ${item?.link || "Not available"}`;
         );
       }
 
+      assessmentActivity("regulatory", true);
       setAnalysis(data);
     } catch (analysisFailure) {
       setAnalysisError(
