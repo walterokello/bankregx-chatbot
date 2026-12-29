@@ -1,4 +1,4 @@
-.page {min-height:100vh; padding:clamp(18px,4vw,54px) 14px; background:radial-gradient(ellipse at top left,#13453e,#07191b 65%); color:#eafffa; line-height:1.5}
+.page {min-height:0; padding:clamp(18px,4vw,54px) 14px; background:radial-gradient(ellipse at top left,#13453e,#07191b 65%); color:#eafffa; line-height:1.5}
 .panel {max-width:790px; padding:clamp(18px,4vw,38px); margin:auto; border-radius:24px; background:#10292b; border:1px solid #36605b; box-shadow:0 16px 60px #0003}
 .panel header,.row {display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px}
 .panel header,.summary>span {font-size:12px; letter-spacing:.12em; font-weight:750; color:#f4c166}
@@ -25,3 +25,10 @@
 .row {border-top:1px solid #36605b;padding-top:14px}
 .row p {width:100%;margin-top:0}
 @media(max-width:580px){.grid{grid-template-columns:1fr}.actions>*{width:100%}.panel header{letter-spacing:.04em}}
+.library {padding:0 14px 40px;background:#07191b;color:#eafffa}
+.library .row {padding:16px 0;text-decoration:none}
+.library .row:hover {color:#f4c166}
+.editor {border:1px solid #46857a;border-radius:14px;margin:18px 0;min-width:0}
+.editor textarea,.editor select,.editor input[type=date] {display:block;width:100%;padding:10px;border-radius:8px;margin:6px 0 14px;color:#10292b;background:#edf9f5}
+.editor label {text-transform:capitalize}
+.editor textarea {min-height:84px}

@@ -6,8 +6,8 @@ import { lockRating } from '../lib/paymentBenchmark.js';
 test('member history protects the first score and rejects anonymous saves', async () => {
   const records = new Map();
   const db = { collection(name) {
-    assert.equal(name, 'challengeResults');
-    return { doc(id) { return {
+    assert.ok(['challengeResults', 'challengeStarts'].includes(name));
+    return { doc(id) { id = name + id; return {
       async create(data) {
         if (records.has(id)) throw Object.assign(new Error(), { code: 6 });
         records.set(id, data);
@@ -22,10 +22,10 @@ test('member history protects the first score and rejects anonymous saves', asyn
     const { handleChallenge: handler } = await import('../pages/api/challenge.js');
     const call = async (action, uid, selected = []) => {
       const req = { method: 'POST', headers: uid ? { authorization: 'Bearer ' + uid } : {},
-        body: { action, ...lockRating('Ineffective', secret), score: 100, selected } };
+        body: { date: '2027-01-04', action, ...lockRating('Ineffective', secret), score: 100, selected } };
       const res = { setHeader() {}, status(code) { this.code = code; return this; },
         end() { return this.code; }, json(value) { return value; } };
-      return handler(req, res, { db, verify: async token => ({ uid: token, email_verified: true }) });
+      return handler(req, res, { db, questions: [(await import('../lib/paymentBenchmark.js')).first], now: new Date('2027-01-04T10:00Z'), verify: async token => ({ uid: token, email_verified: true }) });
     };
     assert.equal(await call('save'), 403);
     assert.equal((await call('save', 'one', ['What', 'When', 'How'])).result.score, 90);

@@ -1,17 +1,18 @@
+import { useRouter } from 'next/router';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import MembershipPanel, { useMembership } from '../components/MembershipPanel';
 import { memberHeaders } from '../lib/firebaseClientAuth';
 import { track } from '../lib/activity';
-import { elements, ratings } from '../lib/challenge';
+import { elements, ratings, progress } from '../lib/challenge';
 import s from '../styles/Challenge.module.css';
 
-const key = 'bankregx.payments.v1';
+
 const hints = ['Ownership', 'Activity and coverage', 'Risk objective', 'Systems and population', 'Timing and frequency', 'Execution and evidence'];
 
-async function request(action, data = {}) {
-  const headers = ['history', 'save'].includes(action) ? await memberHeaders() : {};
+async function send(action, data = {}) {
+  const headers = await memberHeaders();
   const response = await fetch('/api/challenge', {
     method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...data, action }),
@@ -29,6 +30,56 @@ function remember(value) {
 
 export default function Challenge() {
   const membership = useMembership();
+  const router = useRouter();
+  const date = router.query.date || '';
+  const [view, setView] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const user = membership.user?.uid;
+  const verified = membership.user?.emailVerified;
+  useEffect(() => {
+    if (!router.isReady) return;
+    let active = true;
+    setFailed(false);
+    send('list', { date }).then(data => {
+      if (active) setView({ ...data, requested: date, user });
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [date, user, verified, refresh, router.isReady]);
+  if (failed) return <main className={s.page}><article className={s.panel}>Unable to load challenges. <button onClick={() => setRefresh(refresh + 1)}>Retry</button></article></main>;
+  if (!view || view.requested !== date) return <main className={s.page}>Loading challenges…</main>;
+  const stats = progress(view.list, view.today);
+  return <>
+    {view.question ? <Round key={view.question.date} membership={membership} question={view.question} onSave={() => setRefresh(n => n + 1)} /> :
+      <div className={s.page}><article className={s.panel}>
+        <Link href="/">← BankRegX</Link>
+        <h1>Test your judgement</h1>
+        {!view.list.length ? <p>First challenge · {view.next} at 08:00 London time. New challenges Monday to Friday.</p> :
+          view.list.some(item => item.date === date) ? <>
+            <p>Join for free to practise previous challenges and track your results.</p>
+            <MembershipPanel membership={membership} expanded />
+          </> : <p>This challenge is unavailable.</p>}
+      </article></div>}
+    <aside className={s.library}>
+      <article className={s.panel}>
+        <h2>Challenge library</h2>
+        <p>Monday to Friday · 08:00 London time. Catch up at weekends. Only your first saved score counts.</p>
+        {verified ? <p>{stats.count} completed · {stats.average}% average · {stats.streak} on-time streak</p> :
+          <p>Join for free to unlock earlier challenges.</p>}
+        {view.list.map(item => <Link className={s.row} key={item.date} href={'/challenge?date=' + item.date}>
+          <strong>{item.title}</strong> {item.date} · {item.score != null ? item.score + '% · Review' :
+            item.date === view.current ? 'Latest' : verified ? 'Take challenge' : 'Members'}
+        </Link>)}
+        {view.next && <p>Next release · {view.next}</p>}
+      </article>
+    </aside>
+  </>;
+}
+
+function Round({ membership, question, onSave }) {
+  const key = 'bankregx.challenge.' + question.date;
+  const request = (action, data) => send(action, { ...data, date: question.date });
+  const [practice, setPractice] = useState(false);
   const uid = membership.user?.uid;
   const verified = Boolean(uid && membership.user.emailVerified);
   const [attempt, setAttempt] = useState(null);
@@ -56,7 +107,7 @@ export default function Challenge() {
   }, []);
 
   useEffect(() => {
-    if (!verified || saved || (attempt && !result)) return;
+    if (practice || !verified || saved || (attempt && !result)) return;
     let active = true;
     const action = result ? 'save' : 'history';
     setSync(action);
@@ -64,6 +115,7 @@ export default function Challenge() {
     request(action, data).then(({ result: record }) => {
       if (!active) return;
       if (record) {
+        if (action === 'save') onSave();
         setAttempt(record);
         setSaved(true);
         setJoin(false);
@@ -73,7 +125,7 @@ export default function Challenge() {
       setSync('');
     }).catch(() => { if (active) setSync('error'); });
     return () => { active = false; };
-  }, [verified, uid, saved, attempt, result, retry]);
+  }, [verified, uid, saved, attempt, result, retry, practice]);
 
   useEffect(() => {
     if (attempt) heading.current?.focus();
@@ -86,7 +138,7 @@ export default function Challenge() {
     try {
       const next = rating ? await request('lock', { rating }) :
         await request('grade', { rating: attempt.rating, ticket: attempt.ticket, selected });
-      remember(next);
+      if (!practice) remember(next);
       setAttempt(next);
       track(rating ? 'challenge_started' : 'challenge_submitted');
       if (!rating) track('challenge_result_viewed');
@@ -95,9 +147,9 @@ export default function Challenge() {
   }
 
   async function share() {
-    const text = 'I scored ' + score + '% on the BankRegX payment control challenge. How would you rate it?';
+    const text = 'I scored ' + score + '% on the BankRegX challenge. How would you rate it?';
     try {
-      const url = location.origin + '/challenge';
+      const url = location.origin + '/challenge?date=' + question.date;
       if (navigator.share) await navigator.share({ text, url });
       else {
         await navigator.clipboard.writeText(text + ' ' + url);
@@ -110,17 +162,13 @@ export default function Challenge() {
   }
 
   return <main className={s.page}>
-    <Head><title>Supplier payments | BankRegX Challenge</title></Head>
+    <Head><title>Test your judgement | BankRegX Challenge</title></Head>
     <article className={s.panel}>
-      <header><Link href="/">← BankRegX</Link><span>DAY 01 · PAYMENTS</span></header>
+      <header><Link href="/">← BankRegX</Link><span>{question.date} · {practice ? 'PRACTICE' : 'CHALLENGE'}</span></header>
       {!result ? <>
-        <h1>Supplier payment authorisation</h1>
-        <p>A UK retail bank processes 4,000 supplier payments each month, ranging from £500 to £2 million. Unauthorised or fraudulent payments could cause financial loss.</p>
-        <section className={s.control}>
-          <strong>The control</strong>
-          <p>All supplier payments exceeding £50,000 require approval by a Finance Manager in the bank’s payments system before release. The system prevents the initiator from approving their own payment.</p>
-          At month end, the Head of Finance reviews a sample of 20 payments below £50,000 for appropriate supporting documents. Exceptions are investigated and documented.
-        </section>
+        <h1>{question.title}</h1>
+        <p>{question.scenario}</p>
+        <section className={s.control}><strong>The control</strong><p>{question.control}</p></section>
         {!attempt ? <>
           <h2>1 / 2 · How would you rate the control design?</h2>
           <p>Your first choice locks in your rating. A match earns 40 points.</p>
@@ -143,8 +191,12 @@ export default function Challenge() {
           <h1 tabIndex={-1} ref={heading}>{score}%</h1>
           <h2>{score === 100 ? 'Perfect alignment' : score >= 90 ? 'Excellent judgement' : score >= 80 ? 'Strong judgement' : score >= 70 ? 'Good judgement' : 'Challenge complete'}</h2>
           <p>Rating <strong>{attempt.points}/40</strong> · Control elements <strong>{score - attempt.points}/60</strong></p>
+          {practice && <p>Practice only. Your first score is unchanged.</p>}
+          {saved && <button className={s.share} onClick={() => {
+            setPractice(true); setSaved(false); setAttempt(null); setDetails(false); setSelected([]); setMessage('');
+          }}>Practise again</button>}
           {saved && <p>Your first result is saved. Return here to review it.</p>}
-          {verified && !saved && sync !== 'error' && <p role="status">Saving your score…</p>}
+          {verified && !saved && !practice && sync !== 'error' && <p role="status">Saving your score…</p>}
           <div className={s.actions}>
             {saved ? <Link className={s.primary} href="/">Save &amp; exit</Link> :
               !verified && !join && <button className={s.primary} onClick={() => {
@@ -154,21 +206,21 @@ export default function Challenge() {
               }}>{uid ? 'Verify email to save' : 'Join for free & save score'}</button>}
             <button aria-expanded={details} onClick={() => setDetails(!details)}>{details ? 'Hide rationale' : 'View rationale'}</button>
           </div>
-          {!saved && <Link href="/" onClick={() => remember(null)}>Exit without saving</Link>}
+          {!saved && <Link href="/" onClick={() => remember(null)}>{practice ? 'Exit practice' : 'Exit without saving'}</Link>}
           <button className={s.share} onClick={share}>Share my score ↗</button>
         </div>
         {join && !verified && <><p>Keep this tab open during email verification. Your first saved score counts.</p>
           <MembershipPanel membership={membership} expanded /></>}
         {details && <section>
           <h2>BankRegX · {attempt.benchmark}</h2>
-          <p>Your rating was {attempt.rating}. Four material gaps leave the bank exposed despite independent approval of larger payments.</p>
+          <p>Your rating was {attempt.rating}. {attempt.summary}</p>
           {result.map(row => <div className={s.row} key={row.name}>
             <strong>{row.name} · {row.deficient ? 'Deficient' : 'Adequate'}</strong>
             <span>{row.correct ? 'Match +10' : 'Missed · 0'}</span>
             <p>{row.reason}</p>
           </div>)}
-          <h2>How to improve the control</h2>
-          <p>Include £50,000 in the approval rule, flag split payments before release and define the checks approvers must evidence. Review exceptions daily against a complete system extract with documented sampling and escalation rules.</p>
+          <h2>Recommended follow-up</h2>
+          <p>{attempt.improve}</p>
         </section>}
       </>}
       {sync === 'error' && <p role="alert">Could not confirm your saved score. <button onClick={() => setRetry(retry + 1)}>Retry</button></p>}
