@@ -31,7 +31,7 @@ test('scored links carry the right preview, hide campaign parameters and reject 
       const data = shareContent(date, 'Payments', score, practice, code);
       const link = new URL(data.linkedin).searchParams.get('url');
       assert.equal(link, 'https://www.bankregx.com/c/' + code);
-      assert.ok(data.post.includes(data.url));
+      assert.ok(data.post.includes(link));
       assert.ok(!data.post.includes('utm_'));
       assert.ok(data.post.includes(score === 100 ? 'match my score' : 'beat my score'));
     }
@@ -41,12 +41,12 @@ test('scored links carry the right preview, hide campaign parameters and reject 
 test('short social copy includes the challenge link and four hashtags', () => {
   const {post} = shareContent('2026-12-30','Supplier payment authorisation',90,false,'example');
   assert.ok(post.includes('⏱️ 60 seconds\n🆓 Free to participate\n📅 New challenges every weekday'));
-  assert.ok(post.includes('🔗 Take the challenge\nhttps://www.bankregx.com/challenge?date=2026-12-30'));
+  assert.ok(post.includes('🔗 Take the challenge\nhttps://www.bankregx.com/c/example'));
   assert.equal(post.match(/#/g).length,4);
 });
 
-test('the shared post uses a direct dated link and includes internal controls', () => {
-  const { post, url } = shareContent('2026-12-30','Payments',90,false,'example');
+test('without a score code the post uses a direct dated link and includes internal controls', () => {
+  const { post, url } = shareContent('2026-12-30','Payments',90,false);
   assert.ok(post.includes('\n' + url + '\n'));
   assert.ok(post.startsWith('🎯 I scored 90%'));
   assert.ok(post.includes('#InternalControls'));
