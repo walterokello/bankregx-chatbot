@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { downloadCard, shareContent } from '../lib/challengeSharing';
+import { downloadCard, shareContent, cardFile } from '../lib/challengeSharing';
 import s from '../styles/Challenge.module.css';
 
-export default function ChallengeShare({ question, score, practice, record }) {
+export default function ChallengeShare({ question, score, practice, code, record }) {
   const [status, setStatus] = useState('');
   const [manual, setManual] = useState('');
   const { date, title } = question;
-  const { url, text, linkedin, post } = shareContent(date, title, score, practice);
+  const { url, text, linkedin, post } = shareContent(date, title, score, practice, code);
 
   async function copy(value, event, note) {
     try {
@@ -23,17 +23,24 @@ export default function ChallengeShare({ question, score, practice, record }) {
   async function share() {
     if (!navigator.share) return copy(text + ' ' + url, 'challenge_share_copied', 'Score and link copied.');
     try {
-      await navigator.share({ text, url });
-      record('challenge_shared');
+      let files;
+      if (navigator.canShare) {
+        const image = cardFile(date, title, score, practice);
+        if (navigator.canShare({ files: [image] })) files = [image];
+      }
+      await navigator.share(files ? { files, text: text + ' ' + url } : { text, url });
+      record(files ? 'challenge_image_shared' : 'challenge_shared');
     } catch (error) {
       if (error.name !== 'AbortError') setStatus('Use Copy challenge link instead.');
     }
   }
 
   return <section className={s.sharing} aria-label="Share your result">
+    {code && <img className={s.cardPreview} src={'/api/card/' + code + '.png'}
+      alt={text} width="1200" height="630" onError={event => { event.currentTarget.hidden = true; }} />}
     <a className={s.linkedin} href={linkedin} target="_blank" rel="noopener noreferrer"
       onClick={() => record('challenge_linkedin_clicked')}>Share my score on LinkedIn ↗</a>
-    <p>LinkedIn opens with the challenge link. Copy the suggested post first to include your score.</p>
+    <p>Copy the suggested post, then paste it into LinkedIn. If the preview is missing, attach the downloaded scorecard.</p>
     <details>
       <summary>Preview suggested post</summary>
       <p>{post}</p>
@@ -48,7 +55,7 @@ export default function ChallengeShare({ question, score, practice, record }) {
         } catch { setStatus('Unable to generate the scorecard. Try copying the post instead.'); }
       }}>Download scorecard</button>
       <button onClick={() => copy(url, 'challenge_link_copied', 'Challenge link copied.')}>Copy challenge link</button>
-      <button onClick={share}>Share my score</button>
+      <button onClick={share}>More sharing options</button>
     </div>
     <p role="status">{status}</p>
     {manual && <textarea aria-label="Copy manually" readOnly value={manual} onFocus={e => e.target.select()} />}

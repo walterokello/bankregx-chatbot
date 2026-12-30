@@ -118,6 +118,17 @@ function Round({ membership, participant, question, onSave }) {
     } catch { remember(key, null); }
   }, []);
 
+  // Restore previews for results already open when sharing was upgraded.
+  useEffect(() => {
+    if (!result || attempt.code || verified) return;
+    let active = true;
+    const { rating, ticket, selected } = attempt;
+    request('grade', { rating, ticket, selected }).then(next => {
+      if (active && next.code) setAttempt({ ...attempt, code: next.code });
+    }).catch(() => { /* Keep the original result and sharing fallback. */ });
+    return () => { active = false; };
+  }, [attempt, result, verified]);
+
   useEffect(() => {
     if (practice || !verified || saved || (attempt && !result)) return;
     let active = true;
@@ -149,7 +160,7 @@ function Round({ membership, participant, question, onSave }) {
     setMessage('');
     try {
       const next = rating ? await request('lock', { rating }) :
-        await request('grade', { rating: attempt.rating, ticket: attempt.ticket, selected });
+        await request('grade', { rating: attempt.rating, ticket: attempt.ticket, selected, practice });
       if (!practice) remember(key, next);
       setAttempt(next);
       record(rating ? 'challenge_started' : 'challenge_submitted');
@@ -204,7 +215,7 @@ function Round({ membership, participant, question, onSave }) {
             <button aria-expanded={details} onClick={() => setDetails(!details)}>{details ? 'Hide rationale' : 'View rationale'}</button>
           </div>
           {!saved && <Link href="/" onClick={() => remember(key, null)}>{practice ? 'Exit practice' : 'Exit without saving'}</Link>}
-          <ChallengeShare question={question} score={score} practice={practice} record={record} />
+          <ChallengeShare code={attempt.code} question={question} score={score} practice={practice} record={record} />
         </div>
         {join && !verified && <><p>Keep this tab open during email verification. Your first saved score counts.</p>
           <MembershipPanel membership={membership} expanded signupSource="challenge_result" /></>}
