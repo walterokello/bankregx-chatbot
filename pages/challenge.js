@@ -212,7 +212,7 @@ function Round({ membership, question, onSave }) {
         {join && !verified && <><p>Keep this tab open during email verification. Your first saved score counts.</p>
           <MembershipPanel membership={membership} expanded /></>}
         {details && <section>
-          <h2>BankRegX · {attempt.benchmark}</h2>
+          <h2>Why this rating?</h2><strong>BankRegX · {attempt.benchmark}</strong>
           <p>Your rating was {attempt.rating}. {attempt.summary}</p>
           {result.map(row => <div className={s.row} key={row.name}>
             <strong>{row.name} · {row.deficient ? 'Deficient' : 'Adequate'}</strong>

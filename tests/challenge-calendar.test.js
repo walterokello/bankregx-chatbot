@@ -30,3 +30,8 @@ test('late practice cannot restore a missed streak', () => {
   const list = [{score:100,onTime:true},{score:80,onTime:false},{score:90,onTime:true}];
   assert.deepEqual(progress(list,'2027-01-10'), { average:90, count:3, streak:1 });
 });
+
+test('soft launch starts on Wednesday 30 December at 08:00 UK time', () => {
+  assert.equal(catalogue([first],releaseDay(new Date('2026-12-30T07:59Z')),false).question,null);
+  assert.equal(catalogue([first],releaseDay(new Date('2026-12-30T08:00Z')),false).question.date,'2026-12-30');
+});

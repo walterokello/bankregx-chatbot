@@ -22,10 +22,10 @@ test('member history protects the first score and rejects anonymous saves', asyn
     const { handleChallenge: handler } = await import('../pages/api/challenge.js');
     const call = async (action, uid, selected = []) => {
       const req = { method: 'POST', headers: uid ? { authorization: 'Bearer ' + uid } : {},
-        body: { date: '2027-01-04', action, ...lockRating('Ineffective', secret), score: 100, selected } };
+        body: { date: '2026-12-30', action, ...lockRating('Ineffective', secret), score: 100, selected } };
       const res = { setHeader() {}, status(code) { this.code = code; return this; },
         end() { return this.code; }, json(value) { return value; } };
-      return handler(req, res, { db, questions: [(await import('../lib/paymentBenchmark.js')).first], now: new Date('2027-01-04T10:00Z'), verify: async token => ({ uid: token, email_verified: true }) });
+      return handler(req, res, { db, questions: [(await import('../lib/paymentBenchmark.js')).first], now: new Date('2026-12-30T10:00Z'), verify: async token => ({ uid: token, email_verified: true }) });
     };
     assert.equal(await call('save'), 403);
     assert.equal((await call('save', 'one', ['What', 'When', 'How'])).result.score, 90);
