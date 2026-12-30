@@ -113,6 +113,7 @@ export default function AdminHub() {
         </section>
 
         <section className="governance">
+          <Link href="/challenge-admin" style={{color:"#65e5cd"}}>Manage challenges and review results →</Link>
           <div className="governanceHeader">
             <div className="eyebrow">
               GOVERNED LEARNING

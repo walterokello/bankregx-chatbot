@@ -62,3 +62,15 @@ main.page.page { display: flex; flex-direction: column; min-height: calc(100svh 
 @media (prefers-reduced-motion: reduce) {
   .page.page :global(.modeCard), .discover > summary span { transition: none; }
 }
+
+.page .challenge {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px;
+  width:calc(100% - 56px); max-width:1064px; margin:24px auto 0; padding:20px 24px;
+  background:linear-gradient(110deg,#143435,#123f39); border:1px solid #46857a;
+  border-radius:18px; color:#dcf6ef; text-decoration:none; font-size:14px;
+}
+.challenge small {color:#f4c166; letter-spacing:.12em; font-weight:750}
+.challenge strong {display:block; font-size:22px; margin:6px 0}
+.challenge b {background:#f4c166; color:#242013; padding:13px 18px; border-radius:12px}
+.page .challenge:hover {border-color:#f4c166}
+@media(max-width:700px){.page .challenge{width:calc(100% - 36px); padding:16px}}

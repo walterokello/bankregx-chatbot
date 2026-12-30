@@ -382,6 +382,11 @@ export default function Home() {
 
         </>}
 
+        {!workspaceOpen && <Link href="/challenge" className={design.challenge}>
+          <span><small>NEW · CONTROL CHALLENGE · MON–FRI</small><strong>Test your judgement</strong>
+          Rate a banking control and compare your score. No account or assessment allowance needed.</span>
+          <b>Explore challenges →</b>
+        </Link>}
         <MembershipPanel membership={membership} />
 
         {workspaceOpen && <section

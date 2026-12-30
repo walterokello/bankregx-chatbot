@@ -1,0 +1,34 @@
+.page {min-height:0; padding:clamp(18px,4vw,54px) 14px; background:radial-gradient(ellipse at top left,#13453e,#07191b 65%); color:#eafffa; line-height:1.5}
+.panel {max-width:790px; padding:clamp(18px,4vw,38px); margin:auto; border-radius:24px; background:#10292b; border:1px solid #36605b; box-shadow:0 16px 60px #0003}
+.panel header,.row {display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px}
+.panel header,.summary>span {font-size:12px; letter-spacing:.12em; font-weight:750; color:#f4c166}
+.panel h1,.panel h2 {line-height:1.16; letter-spacing:-.035em; scroll-margin-top:110px}
+.panel h1 {font-size:clamp(28px,5vw,40px)}
+.panel h2 {font-size:22px; margin:24px 0 10px}
+.panel p {color:#c4dad7; margin:10px 0 16px}
+.panel p:empty {display:none}
+.panel a {color:#7ce7d2}
+.control {padding:18px; border-radius:0 14px 14px 0; border-left:4px solid #f4c166; background:#193a39}
+.control strong,.row span {color:#f4c166}
+.grid {display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:18px}
+.grid label,.panel button,.panel .primary {display:flex; align-items:center; justify-content:center; gap:8px; padding:13px; border-radius:12px; font:inherit; color:#eafffa; cursor:pointer; background:#18413e; border:1px solid #52877f}
+.grid label {justify-content:flex-start}
+.grid input {width:18px;height:18px;accent-color:#5cdec1;flex-shrink:0}
+.grid label:has(:checked),.grid label:hover,.panel button:hover {border-color:#f4c166;box-shadow:0 0 0 1px #f4c166}
+.panel button:disabled {opacity:.6;cursor:wait}
+.panel .primary {background:#5cdec1;color:#073830;font-weight:750;text-decoration:none}
+.summary {text-align:center;padding:26px 0 10px}
+.summary h1 {font-size:clamp(78px,14vw,116px);margin:6px 0;color:#5cdec1;letter-spacing:-.07em}
+.summary h2 {margin-top:0}
+.actions {display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:24px 0 16px}
+.panel .share {margin:12px auto 0;background:transparent;border:none;color:#f4c166}
+.row {border-top:1px solid #36605b;padding-top:14px}
+.row p {width:100%;margin-top:0}
+@media(max-width:580px){.grid{grid-template-columns:1fr}.actions>*{width:100%}.panel header{letter-spacing:.04em}}
+.library {padding:0 14px 40px;background:#07191b;color:#eafffa}
+.library .row {padding:16px 0;text-decoration:none}
+.library .row:hover {color:#f4c166}
+.editor {border:1px solid #46857a;border-radius:14px;margin:18px 0;min-width:0}
+.editor textarea,.editor select,.editor input[type=date] {display:block;width:100%;padding:10px;border-radius:8px;margin:6px 0 14px;color:#10292b;background:#edf9f5}
+.editor label {text-transform:capitalize}
+.editor textarea {min-height:84px}
