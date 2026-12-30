@@ -17,3 +17,23 @@ test('LinkedIn carries campaign and date but no score or answers in the link', (
   assert.ok(result.post.includes(target));
   assert.equal(result.url,'https://www.bankregx.com/challenge?date=2026-12-30');
 });
+
+import { scoreCode, readScore } from '../lib/sharedScore.js';
+
+test('scored links carry the right preview, hide campaign parameters and reject invalid codes', () => {
+  const date = '2026-12-30';
+  for (const practice of [true, false]) {
+    for (let score = 0; score <= 100; score += 10) {
+      const code = scoreCode(date, score, practice, 'test');
+      assert.deepEqual(readScore(code, 'test', date), {date, score, practice});
+      assert.equal(readScore(code, 'test', '2026-12-29'), null);
+      assert.equal(readScore(code + 'x', 'test', date), null);
+      const data = shareContent(date, 'Payments', score, practice, code);
+      const link = new URL(data.linkedin).searchParams.get('url');
+      assert.equal(link, 'https://www.bankregx.com/c/' + code);
+      assert.ok(data.post.includes(link));
+      assert.ok(!data.post.includes('utm_'));
+      assert.ok(data.post.includes(score === 100 ? 'match my score' : 'beat my score'));
+    }
+  }
+});

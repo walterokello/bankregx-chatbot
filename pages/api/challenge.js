@@ -1,3 +1,4 @@
+import { scoreCode } from '../../lib/sharedScore.js';
 import { assessmentIdentity } from '../../lib/assessmentIdentity.js';
 import { adminDb, verifyMemberToken } from '../../lib/firebaseAdmin.js';
 import { grade, lockRating } from '../../lib/paymentBenchmark.js';
@@ -13,6 +14,9 @@ export async function handleChallenge(req, res, { db, verify, now = new Date(), 
   if (req.method !== 'POST') return res.status(405).end();
   const secret = process.env.BANKREGX_SESSION_SECRET;
   const { action, rating, ticket, selected, date } = req.body || {};
+  const withCard = (result, practice = false) => ({
+    ...result, code: scoreCode(date, result.score, practice, secret),
+  });
   const invalid = () => res.status(400).json({ error: 'Invalid challenge response' });
   try {
     const identity = req.headers.authorization ? await assessmentIdentity(req, res, verify) : null;
@@ -46,7 +50,7 @@ export async function handleChallenge(req, res, { db, verify, now = new Date(), 
     }
     if (action === 'grade') {
       const result = grade({ rating, ticket, selected }, secret, q);
-      return result ? res.json(result) : invalid();
+      return result ? res.json(withCard(result, req.body.practice === true)) : invalid();
     }
     if (!['save', 'history'].includes(action)) return invalid();
     if (!member) return res.status(403).end();
@@ -58,7 +62,7 @@ export async function handleChallenge(req, res, { db, verify, now = new Date(), 
         score: result.score, onTime: today === date, completedAt: now.toISOString() });
     }
     const saved = (await db.collection('challengeResults').doc(id).get()).data();
-    return res.json({ result: saved ? grade({ ...lockRating(saved.rating, secret, q), selected: saved.selected }, secret, q) : null });
+    return res.json({ result: saved ? withCard(grade({ ...lockRating(saved.rating, secret, q), selected: saved.selected }, secret, q)) : null });
   } catch (error) {
     return res.status(error.status || 503).json({ error: 'Challenge unavailable' });
   }

@@ -31,7 +31,7 @@ function MyApp({ Component, pageProps }) {
 
   return (
     <>
-      {GA_ID && (
+      {GA_ID && router.pathname !== '/c/[code]' && (
         <>
           <Script
             strategy="afterInteractive"
