@@ -14,7 +14,7 @@ test('LinkedIn carries campaign and date but no score or answers in the link', (
   const target = new URL(result.linkedin).searchParams.get('url');
   assert.equal(target,result.url + '&utm_source=linkedin&utm_medium=social&utm_campaign=daily_challenge');
   assert.match(result.post,/90% in practice/);
-  assert.ok(result.post.includes(target));
+  assert.ok(result.post.includes(result.url));
   assert.equal(result.url,'https://www.bankregx.com/challenge?date=2026-12-30');
 });
 
@@ -31,23 +31,24 @@ test('scored links carry the right preview, hide campaign parameters and reject 
       const data = shareContent(date, 'Payments', score, practice, code);
       const link = new URL(data.linkedin).searchParams.get('url');
       assert.equal(link, 'https://www.bankregx.com/c/' + code);
-      assert.ok(data.post.includes(link));
+      assert.ok(data.post.includes(data.url));
       assert.ok(!data.post.includes('utm_'));
       assert.ok(data.post.includes(score === 100 ? 'match my score' : 'beat my score'));
     }
   }
 });
 
-test('short social copy includes the challenge link and three hashtags', () => {
+test('short social copy includes the challenge link and four hashtags', () => {
   const {post} = shareContent('2026-12-30','Supplier payment authorisation',90,false,'example');
   assert.ok(post.includes('⏱️ 60 seconds\n🆓 Free to participate\n📅 New challenges every weekday'));
-  assert.ok(post.includes('🔗 Take the challenge\nhttps://www.bankregx.com/c/example'));
-  assert.equal(post.match(/#/g).length,3);
+  assert.ok(post.includes('🔗 Take the challenge\nhttps://www.bankregx.com/challenge?date=2026-12-30'));
+  assert.equal(post.match(/#/g).length,4);
 });
 
-test('photo caption ends with the direct dated challenge link', () => {
-  const { photoCaption, url } = shareContent('2026-12-30','Payments',90,false,'example');
-  assert.ok(photoCaption.endsWith('\n' + url));
-  assert.ok(photoCaption.startsWith('I scored 90%'));
-  assert.ok(!photoCaption.includes('utm_'));
+test('the shared post uses a direct dated link and includes internal controls', () => {
+  const { post, url } = shareContent('2026-12-30','Payments',90,false,'example');
+  assert.ok(post.includes('\n' + url + '\n'));
+  assert.ok(post.startsWith('🎯 I scored 90%'));
+  assert.ok(post.includes('#InternalControls'));
+  assert.ok(!post.includes('utm_'));
 });
