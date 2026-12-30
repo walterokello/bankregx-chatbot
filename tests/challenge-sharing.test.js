@@ -44,3 +44,10 @@ test('short social copy includes the challenge link and three hashtags', () => {
   assert.ok(post.includes('🔗 Take the challenge\nhttps://www.bankregx.com/c/example'));
   assert.equal(post.match(/#/g).length,3);
 });
+
+test('photo caption ends with the direct dated challenge link', () => {
+  const { photoCaption, url } = shareContent('2026-12-30','Payments',90,false,'example');
+  assert.ok(photoCaption.endsWith('\n' + url));
+  assert.ok(photoCaption.startsWith('I scored 90%'));
+  assert.ok(!photoCaption.includes('utm_'));
+});

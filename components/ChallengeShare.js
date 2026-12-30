@@ -6,7 +6,7 @@ export default function ChallengeShare({ question, score, practice, code, record
   const [status, setStatus] = useState('');
   const [manual, setManual] = useState('');
   const { date, title } = question;
-  const { url, text, linkedin, post } = shareContent(date, title, score, practice, code);
+  const { url, text, linkedin, post, photoCaption } = shareContent(date, title, score, practice, code);
 
   async function copy(value, event, note) {
     try {
@@ -44,19 +44,25 @@ export default function ChallengeShare({ question, score, practice, code, record
   return <section className={s.sharing} aria-label="Share your result">
     {code && <img className={s.cardPreview} src={'/api/card/' + code + '.png'}
       alt={text} width="1200" height="630" onError={event => { event.currentTarget.hidden = true; }} />}
-    <p>Copy the post first, then choose a link preview or a full-size photo.</p>
-    <button className={s.copyPost} onClick={() => copy(post, 'challenge_post_copied', 'Post copied. Paste it into LinkedIn.')}>Copy LinkedIn post</button>
-    <p role="status">{status}</p>
+    <p>For a large photo with text above it, copy the caption, then share your scorecard.</p>
+    <button className={s.copyPost} onClick={() => copy(photoCaption, 'challenge_caption_copied', 'Caption copied. Share your scorecard and paste the caption above the photo.')}>Copy photo caption</button>
+    <button className={s.primary + ' ' + s.copyPost} onClick={shareCard}>Share my scorecard</button>
+    <p>Choose LinkedIn and paste the caption. If the PNG downloads, attach it as a photo in a new post.</p>
     <details>
-      <summary>Preview suggested post</summary>
-      <p>{post}</p>
+      <summary>Preview photo caption</summary>
+      <p>{photoCaption}</p>
     </details>
+    <details>
+      <summary>Prefer a clickable link preview?</summary>
+    <button className={s.copyPost} onClick={() => copy(post, 'challenge_post_copied', 'Post copied. Paste it into LinkedIn.')}>Copy LinkedIn post</button>
+      <p>{post}</p>
     <div className={s.actions}>
       <a className={s.linkedin} href={linkedin} target="_blank" rel="noopener noreferrer"
         onClick={() => record('challenge_linkedin_clicked')}>Share on LinkedIn</a>
-      <button className={s.primary} onClick={shareCard}>Share my scorecard</button>
+
     </div>
-    <p>For a photo, choose Share my scorecard, select LinkedIn and paste your post. If sharing is unavailable, the image downloads instead.</p>
+    </details>
+    <p role="status">{status}</p>
     <div className={s.actions}>
       <button onClick={download}>Download scorecard</button>
       <button onClick={() => copy(url, 'challenge_link_copied', 'Challenge link copied.')}>Copy challenge link</button>
