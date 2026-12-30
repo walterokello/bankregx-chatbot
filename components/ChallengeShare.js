@@ -72,9 +72,7 @@ export default function ChallengeShare({ question, score, practice, code, record
   }
 
   return <section className={s.sharing} aria-label="Share your result">
-    <button className={s.linkedin} onClick={shareCard}>Share my score on LinkedIn
-      <small style={{ display: 'block', fontWeight: 400, marginTop: 4 }}>For photo sharing, paste the copied caption in LinkedIn</small>
-    </button>
+    <button className={s.linkedin} onClick={shareCard}>Share my score on LinkedIn</button>
     <button onClick={() => copy(post, 'challenge_post_copied', 'Post copied.')}>Copy LinkedIn post</button>
     <button onClick={download}>Download scorecard</button>
     <button onClick={() => copy(url, 'challenge_link_copied', 'Challenge link copied.')}>Copy challenge link</button>
