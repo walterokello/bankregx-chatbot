@@ -20,44 +20,47 @@ export default function ChallengeShare({ question, score, practice, code, record
     }
   }
 
-  async function share() {
-    if (!navigator.share) return copy(text + ' ' + url, 'challenge_share_copied', 'Score and link copied.');
+  function download() {
     try {
-      let files;
-      if (navigator.canShare) {
-        const image = cardFile(date, title, score, practice);
-        if (navigator.canShare({ files: [image] })) files = [image];
-      }
-      await navigator.share(files ? { files, text: text + ' ' + url } : { text, url });
-      record(files ? 'challenge_image_shared' : 'challenge_shared');
+      downloadCard(date, title, score, practice);
+      record('challenge_card_download');
+      setStatus('Attach the downloaded PNG as a photo in LinkedIn, then paste your post.');
+    } catch { setStatus('Unable to generate the scorecard. Try copying the post instead.'); }
+  }
+
+  async function shareCard() {
+    if (!navigator.share || !navigator.canShare) return download();
+    try {
+      // Send only the photo so apps cannot substitute a link preview.
+      const files = [cardFile(date, title, score, practice)];
+      if (!navigator.canShare({ files })) return download();
+      await navigator.share({ files });
+      record('challenge_image_shared');
     } catch (error) {
-      if (error.name !== 'AbortError') setStatus('Use Copy challenge link instead.');
+      if (error.name !== 'AbortError') download();
     }
   }
 
   return <section className={s.sharing} aria-label="Share your result">
     {code && <img className={s.cardPreview} src={'/api/card/' + code + '.png'}
       alt={text} width="1200" height="630" onError={event => { event.currentTarget.hidden = true; }} />}
-    <a className={s.linkedin} href={linkedin} target="_blank" rel="noopener noreferrer"
-      onClick={() => record('challenge_linkedin_clicked')}>Share my score on LinkedIn ↗</a>
-    <p>Copy the suggested post, then paste it into LinkedIn. If the preview is missing, attach the downloaded scorecard.</p>
+    <p>Copy the post first, then choose a link preview or a full-size photo.</p>
+    <button className={s.copyPost} onClick={() => copy(post, 'challenge_post_copied', 'Post copied. Paste it into LinkedIn.')}>Copy LinkedIn post</button>
+    <p role="status">{status}</p>
     <details>
       <summary>Preview suggested post</summary>
       <p>{post}</p>
     </details>
     <div className={s.actions}>
-      <button onClick={() => copy(post, 'challenge_post_copied', 'Post copied. Paste it into LinkedIn.')}>Copy LinkedIn post</button>
-      <button onClick={() => {
-        try {
-          downloadCard(date, title, score, practice);
-          record('challenge_card_download');
-          setStatus('Attach the downloaded PNG to your post.');
-        } catch { setStatus('Unable to generate the scorecard. Try copying the post instead.'); }
-      }}>Download scorecard</button>
-      <button onClick={() => copy(url, 'challenge_link_copied', 'Challenge link copied.')}>Copy challenge link</button>
-      <button onClick={share}>More sharing options</button>
+      <a className={s.linkedin} href={linkedin} target="_blank" rel="noopener noreferrer"
+        onClick={() => record('challenge_linkedin_clicked')}>Share on LinkedIn</a>
+      <button className={s.primary} onClick={shareCard}>Share my scorecard</button>
     </div>
-    <p role="status">{status}</p>
+    <p>For a photo, choose Share my scorecard, select LinkedIn and paste your post. If sharing is unavailable, the image downloads instead.</p>
+    <div className={s.actions}>
+      <button onClick={download}>Download scorecard</button>
+      <button onClick={() => copy(url, 'challenge_link_copied', 'Challenge link copied.')}>Copy challenge link</button>
+    </div>
     {manual && <textarea aria-label="Copy manually" readOnly value={manual} onFocus={e => e.target.select()} />}
   </section>;
 }

@@ -37,3 +37,10 @@ test('scored links carry the right preview, hide campaign parameters and reject 
     }
   }
 });
+
+test('short social copy includes the challenge link and three hashtags', () => {
+  const {post} = shareContent('2026-12-30','Supplier payment authorisation',90,false,'example');
+  assert.ok(post.includes('⏱️ 60 seconds\n🆓 Free to participate\n📅 New challenges every weekday'));
+  assert.ok(post.includes('🔗 Take the challenge\nhttps://www.bankregx.com/c/example'));
+  assert.equal(post.match(/#/g).length,3);
+});
