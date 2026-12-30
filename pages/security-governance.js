@@ -1523,6 +1523,7 @@ export default function SecurityGovernance() {
             grid-template-columns: 1fr;
           }
 
+          .governanceLayout,
           .cardGrid,
           .dataColumns {
             grid-template-columns: 1fr;
@@ -1578,6 +1579,13 @@ export default function SecurityGovernance() {
           .hero h1 {
             font-size: 45px;
           }
+
+          .governanceAside {
+            padding: 20px;
+            overflow-wrap: anywhere;
+          }
+
+          .governanceAside p { font-size: 15px; }
 
           .heroText {
             font-size: 18px;
@@ -1803,6 +1811,18 @@ function GovernanceRow({
           font-size: 12.5px;
 
           line-height: 1.65;
+        }
+
+        @media (max-width: 560px) {
+          .row {
+            grid-template-columns: 24px minmax(0, 1fr);
+            gap: 8px;
+            padding: 18px 16px;
+            overflow-wrap: anywhere;
+          }
+
+          h3 { font-size: 17px; }
+          p { font-size: 15px; line-height: 1.55; }
         }
       `}</style>
     </>
