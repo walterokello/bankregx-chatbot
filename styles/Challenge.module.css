@@ -42,3 +42,5 @@
 .sharing textarea {width:100%;min-height:140px}
 .cardPreview {width:100%;max-width:540px;height:auto;border:1px solid #36605b;border-radius:14px;margin:0 auto 18px}
 .cardPreview:not([hidden]) {display:block}
+.sharing .copyPost {margin:12px auto}
+.sharing .actions .primary {font-size:16px;padding:13px 20px}
