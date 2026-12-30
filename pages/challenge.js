@@ -62,10 +62,10 @@ export default function Challenge() {
       </article></div>}
     <aside className={s.library}>
       <article className={s.panel}>
-        <h2>Challenge library</h2>
-        <p>Monday to Friday · 08:00 London time. Catch up at weekends. Only your first saved score counts.</p>
+        <h2>Challenge Library</h2>
+        <p>New Daily Challenges Monday - Friday.</p>
         {verified ? <p>{stats.count} completed · {stats.average}% average · {stats.streak} on-time streak</p> :
-          <p>Join for free to unlock earlier challenges.</p>}
+          <p>Join free to unlock the Challenge Library.</p>}
         {view.list.map(item => <Link className={s.row} key={item.date} href={'/challenge?date=' + item.date}>
           <strong>{item.title}</strong> {item.date} · {item.score != null ? item.score + '% · Review' :
             item.date === view.current ? 'Latest' : verified ? 'Take challenge' : 'Members'}
