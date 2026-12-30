@@ -32,15 +32,9 @@
 .editor textarea,.editor select,.editor input[type=date] {display:block;width:100%;padding:10px;border-radius:8px;margin:6px 0 14px;color:#10292b;background:#edf9f5}
 .editor label {text-transform:capitalize}
 .editor textarea {min-height:84px}
-.sharing {margin-top:24px;border-top:1px solid #36605b;padding-top:24px}
+.sharing {display:grid;gap:10px;max-width:460px;margin:24px auto 0;border-top:1px solid #36605b;padding-top:24px}
 .sharing .linkedin {display:inline-block;padding:13px 20px;background:#0a66c2;color:white;border-radius:10px;font-weight:700;text-decoration:none}
 .sharing .linkedin:hover {background:#075298}
 .sharing p {font-size:14px;max-width:480px;margin:12px auto;white-space:pre-line;overflow-wrap:anywhere}
-.sharing summary {cursor:pointer;color:#7ce7d2}
-.sharing .actions {margin-top:14px}
-.sharing button {font-size:14px;padding:10px 14px}
+.sharing button {margin:0;min-height:46px;font-size:15px;padding:10px 14px}
 .sharing textarea {width:100%;min-height:140px}
-.cardPreview {width:100%;max-width:540px;height:auto;border:1px solid #36605b;border-radius:14px;margin:0 auto 18px}
-.cardPreview:not([hidden]) {display:block}
-.sharing .copyPost {margin:12px auto}
-.sharing .actions .primary {font-size:16px;padding:13px 20px}
