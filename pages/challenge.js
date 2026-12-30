@@ -1,4 +1,7 @@
 import { useRouter } from 'next/router';
+import ChallengeShare from '../components/ChallengeShare';
+import { participation } from '../lib/challengeSharing';
+import { memberAuth } from '../lib/firebaseClientAuth';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
@@ -18,10 +21,12 @@ async function send(action, data = {}) {
     body: JSON.stringify({ ...data, action }),
   });
   if (!response.ok) throw Error('Challenge unavailable');
-  return response.json();
+  const payload = await response.json();
+  if (action === 'list') payload.participant = participation(headers, headers.Authorization && memberAuth().currentUser);
+  return payload;
 }
 
-function remember(value) {
+function remember(key, value) {
   try {
     if (value) sessionStorage.setItem(key, JSON.stringify(value));
     else sessionStorage.removeItem(key);
@@ -50,14 +55,14 @@ export default function Challenge() {
   if (!view || view.requested !== date) return <main className={s.page}>Loading challenges…</main>;
   const stats = progress(view.list, view.today);
   return <>
-    {view.question ? <Round key={view.question.date} membership={membership} question={view.question} onSave={() => setRefresh(n => n + 1)} /> :
+    {view.question ? <Round key={view.question.date} membership={membership} participant={view.participant} question={view.question} onSave={() => setRefresh(n => n + 1)} /> :
       <div className={s.page}><article className={s.panel}>
         <Link href="/">← BankRegX</Link>
         <h1>Test your judgement</h1>
         {!view.list.length ? <p>First challenge · {view.next} at 08:00 London time. New challenges Monday to Friday.</p> :
           view.list.some(item => item.date === date) ? <>
             <p>Join for free to practise previous challenges and track your results.</p>
-            <MembershipPanel membership={membership} expanded />
+            <MembershipPanel membership={membership} expanded signupSource="challenge_library" />
           </> : <p>This challenge is unavailable.</p>}
       </article></div>}
     <aside className={s.library}>
@@ -76,7 +81,7 @@ export default function Challenge() {
   </>;
 }
 
-function Round({ membership, question, onSave }) {
+function Round({ membership, participant, question, onSave }) {
   const key = 'bankregx.challenge.' + question.date;
   const request = (action, data) => send(action, { ...data, date: question.date });
   const [practice, setPractice] = useState(false);
@@ -92,18 +97,25 @@ function Round({ membership, question, onSave }) {
   const [sync, setSync] = useState('');
   const [details, setDetails] = useState(false);
   const heading = useRef(null);
+  function record(event) {
+    track(event, {
+      participant_status: participant,
+      challenge_date: question.date,
+      attempt_type: practice ? 'practice' : 'standard',
+    });
+  }
   const result = attempt?.rows;
   const score = attempt?.score;
 
   useEffect(() => {
-    track('challenge_viewed');
+    record('challenge_viewed');
     try {
       const pending = JSON.parse(sessionStorage.getItem(key));
       if (ratings.includes(pending?.rating) && pending.ticket) {
         setAttempt(pending);
         setJoin(Boolean(pending.join));
       }
-    } catch { remember(null); }
+    } catch { remember(key, null); }
   }, []);
 
   useEffect(() => {
@@ -112,15 +124,15 @@ function Round({ membership, question, onSave }) {
     const action = result ? 'save' : 'history';
     setSync(action);
     const data = result ? { rating: attempt.rating, ticket: attempt.ticket, selected: attempt.selected } : {};
-    request(action, data).then(({ result: record }) => {
+    request(action, data).then(({ result: savedResult }) => {
       if (!active) return;
-      if (record) {
+      if (savedResult) {
         if (action === 'save') onSave();
-        setAttempt(record);
+        setAttempt(savedResult);
         setSaved(true);
         setJoin(false);
-        remember(null);
-        if (action === 'history') track('challenge_returned');
+        remember(key, null);
+        if (action === 'history') record('challenge_returned');
       }
       setSync('');
     }).catch(() => { if (active) setSync('error'); });
@@ -138,33 +150,18 @@ function Round({ membership, question, onSave }) {
     try {
       const next = rating ? await request('lock', { rating }) :
         await request('grade', { rating: attempt.rating, ticket: attempt.ticket, selected });
-      if (!practice) remember(next);
+      if (!practice) remember(key, next);
       setAttempt(next);
-      track(rating ? 'challenge_started' : 'challenge_submitted');
-      if (!rating) track('challenge_result_viewed');
+      record(rating ? 'challenge_started' : 'challenge_submitted');
+      if (!rating) record('challenge_result_viewed');
     } catch { setMessage('Could not submit your answer. Please try again.'); }
     finally { setBusy(false); }
   }
 
-  async function share() {
-    const text = 'I scored ' + score + '% on the BankRegX challenge. How would you rate it?';
-    try {
-      const url = location.origin + '/challenge?date=' + question.date;
-      if (navigator.share) await navigator.share({ text, url });
-      else {
-        await navigator.clipboard.writeText(text + ' ' + url);
-        setMessage('Score and challenge link copied.');
-      }
-      track('challenge_shared');
-    } catch (error) {
-      if (error.name !== 'AbortError') setMessage('Share this challenge using the page address.');
-    }
-  }
-
   return <main className={s.page}>
-    <Head><title>Test your judgement | BankRegX Challenge</title></Head>
+    <Head><title>BankRegX Knowledge Challenge</title></Head>
     <article className={s.panel}>
-      <header><Link href="/">← BankRegX</Link><span>{question.date} · {practice ? 'PRACTICE' : 'CHALLENGE'}</span></header>
+      <header><Link href="/">← BankRegX</Link><span>{question.date} · {practice ? 'PRACTICE' : 'KNOWLEDGE CHALLENGE'}</span></header>
       {!result ? <>
         <h1>{question.title}</h1>
         <p>{question.scenario}</p>
@@ -200,17 +197,17 @@ function Round({ membership, question, onSave }) {
           <div className={s.actions}>
             {saved ? <Link className={s.primary} href="/">Save &amp; exit</Link> :
               !verified && !join && <button className={s.primary} onClick={() => {
-                remember({ ...attempt, join: true });
+                remember(key, { ...attempt, join: true });
                 setJoin(true);
-                track('challenge_signup_clicked');
+                record('challenge_signup_clicked');
               }}>{uid ? 'Verify email to save' : 'Join for free & save score'}</button>}
             <button aria-expanded={details} onClick={() => setDetails(!details)}>{details ? 'Hide rationale' : 'View rationale'}</button>
           </div>
-          {!saved && <Link href="/" onClick={() => remember(null)}>{practice ? 'Exit practice' : 'Exit without saving'}</Link>}
-          <button className={s.share} onClick={share}>Share my score ↗</button>
+          {!saved && <Link href="/" onClick={() => remember(key, null)}>{practice ? 'Exit practice' : 'Exit without saving'}</Link>}
+          <ChallengeShare question={question} score={score} practice={practice} record={record} />
         </div>
         {join && !verified && <><p>Keep this tab open during email verification. Your first saved score counts.</p>
-          <MembershipPanel membership={membership} expanded /></>}
+          <MembershipPanel membership={membership} expanded signupSource="challenge_result" /></>}
         {details && <section>
           <h2>Why this rating?</h2><strong>BankRegX · {attempt.benchmark}</strong>
           <p>Your rating was {attempt.rating}. {attempt.summary}</p>

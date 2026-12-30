@@ -52,7 +52,7 @@ function friendlyError(error) {
   return messages[error.code] || (error.code ? 'Unable to complete that action. Please try again.' : error.message);
 }
 
-export default function MembershipPanel({ membership, expanded = false }) {
+export default function MembershipPanel({ membership, expanded = false, signupSource }) {
   const { user, usage, loading, error, refresh } = membership;
   const [mode, setMode] = useState('signup');
   const [email, setEmail] = useState('');
@@ -97,7 +97,10 @@ export default function MembershipPanel({ membership, expanded = false }) {
         authFailure(signup ? 'signup_failed' : 'login_failed', failure);
         throw failure;
       }
-      track(signup ? 'sign_up' : 'login', { method: 'email' });
+      track(signup ? 'sign_up' : 'login', {
+        method: 'email',
+        ...(signup && signupSource ? { signup_source: signupSource } : {}),
+      });
       started.current = false;
       if (signup) {
         try {
