@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { first, grade, lockRating } from '../lib/paymentBenchmark.js';
-import { catalogue, validQuestion } from '../lib/challengeCalendar.js';
+import { calendar, catalogue, validQuestion } from '../lib/challengeCalendar.js';
 import { progress, releaseDay } from '../lib/challenge.js';
 
 test('8am London release including British Summer Time', () => {
@@ -34,4 +34,16 @@ test('late practice cannot restore a missed streak', () => {
 test('soft launch starts on Wednesday 30 December at 08:00 UK time', () => {
   assert.equal(catalogue([first],releaseDay(new Date('2026-12-30T07:59Z')),false).question,null);
   assert.equal(catalogue([first],releaseDay(new Date('2026-12-30T08:00Z')),false).question.date,'2026-12-30');
+});
+
+test('linked cash deposits goes live on 31 December at 08:00 London time', async () => {
+  const all = await calendar({collection: () => ({get: async () => ({docs: []})})});
+  assert.equal(catalogue(all,releaseDay(new Date('2026-12-31T07:59Z')),false).current,first.date);
+  const day = releaseDay(new Date('2026-12-31T08:00Z'));
+  const item = catalogue(all,day,false).question;
+  assert.equal(item.title,'Linked cash deposits');
+  assert.ok(validQuestion(all.find(q => q.date === day)));
+  assert.equal(item.benchmark,undefined);
+  assert.equal(catalogue(all,day,false,first.date).question,null);
+  assert.equal(catalogue(all,day,true,first.date).question.title,first.title);
 });
